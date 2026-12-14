@@ -1,0 +1,66 @@
+---
+import { getCollection, render } from "astro:content";
+import CraftLayout from "@/layouts/CraftLayout.astro";
+
+export async function getStaticPaths() {
+  const posts = await getCollection("posts", ({ data }) => !data.draft);
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+
+const fmt = (d: Date) =>
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+const estMin = Math.max(1, Math.ceil(post.body.length / 450));
+---
+
+<CraftLayout
+  title={post.data.title}
+  description={post.data.description}
+  sectionTag="Writing"
+  readingProgress
+>
+  <article class="max-w-[720px] mx-auto px-6 sm:px-8 pt-14 sm:pt-20 space-y-10">
+    <a
+      href="/posts"
+      class="inline-flex items-center gap-1.5 font-mono text-xs text-[#787872] dark:text-neutral-400 hover:text-[#d9480f] transition"
+    >
+      <span>←</span>
+      <span>返回文章列表</span>
+    </a>
+
+    <header class="space-y-4 pb-8 border-b border-black/[0.08] dark:border-white/[0.08]">
+      <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs text-[#8a8a83] dark:text-neutral-500">
+        <span class="px-2.5 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.08] text-[#161614] dark:text-[#ecece9]">
+          {post.data.category}
+        </span>
+        <span>{fmt(post.data.published)}</span>
+        <span>·</span>
+        <span>约 {estMin} 分钟阅读</span>
+      </div>
+
+      <h1 class="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-[1.14]">
+        {post.data.title}
+      </h1>
+
+      {post.data.description && (
+        <p class="text-base sm:text-lg text-[#6b6b66] dark:text-neutral-400 leading-relaxed">
+          {post.data.description}
+        </p>
+      )}
+    </header>
+
+    <div class="prose max-w-none craft-prose">
+      <Content />
+    </div>
+
+    <footer class="pt-10 border-t border-black/[0.08] dark:border-white/[0.08] flex items-center justify-between font-mono text-xs text-[#8a8a83] dark:text-neutral-500">
+      <a href="/posts" class="hover:text-[#d9480f] transition">← ALL POSTS</a>
+      <span>END</span>
+    </footer>
+  </article>
+</CraftLayout>

@@ -1,0 +1,217 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "@/styles/global.css";
+import { DockPortal } from "@/components/DockPortal";
+
+interface Props {
+  title?: string;
+  description?: string;
+  sectionTag?: string;
+  readingProgress?: boolean;
+  forceDark?: boolean;
+}
+
+const {
+  title = "CanL",
+  description = "Java · AI · Full-Stack Developer — CanL 的个人博客与技术知识库。",
+  sectionTag = "",
+  readingProgress = false,
+  forceDark = false,
+} = Astro.props;
+
+const fullTitle = title === "CanL" ? "CanL" : `${title} · CanL`;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+SC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <ClientRouter />
+    <script is:inline>
+      (() => {
+        const applyTheme = () => {
+          const saved = localStorage.getItem("canl-theme");
+          const isDark = saved === "dark";
+          document.documentElement.classList.toggle("dark", isDark);
+        };
+        applyTheme();
+        document.addEventListener("astro:after-swap", applyTheme);
+      })();
+    </script>
+  </head>
+  <body
+    class={forceDark
+      ? "min-h-screen flex flex-col bg-[#090a0c] text-[#f2f1ec] antialiased selection:bg-[#d9480f]/30 selection:text-white"
+      : "min-h-screen flex flex-col bg-[#f7f7f5] dark:bg-[#0b0b0c] text-[#161614] dark:text-[#ecece9] transition-colors duration-300 antialiased selection:bg-[#d9480f]/20"}
+  >
+    {readingProgress && (
+      <div
+        aria-hidden="true"
+        class="fixed top-0 left-0 right-0 z-50 h-[2px] bg-transparent pointer-events-none"
+      >
+        <div
+          id="reading-progress-bar"
+          class="h-full w-full bg-[#d9480f] origin-left"
+          style="transform: scaleX(0);"
+        />
+      </div>
+    )}
+
+    <!-- Unified Minimal Architectural Top Header -->
+    <header
+      class={forceDark
+        ? "sticky top-0 z-30 border-b border-white/[0.08] bg-[#090a0c]/80 backdrop-blur-xl"
+        : "sticky top-0 z-30 border-b border-black/[0.07] dark:border-white/[0.08] bg-[#f7f7f5]/82 dark:bg-[#0b0b0c]/82 backdrop-blur-xl transition-colors duration-300"}
+    >
+      <div class="max-w-[1220px] mx-auto px-6 sm:px-10 h-16 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <a
+            href="/"
+            class="font-wordmark text-2xl tracking-wide hover:opacity-80 transition shrink-0"
+          >
+            Can<span class="italic">L</span><span class="text-[#d9480f]">.</span>
+          </a>
+          {sectionTag && (
+            <>
+              <span class={forceDark ? "text-white/25" : "text-black/20 dark:text-white/20"}>/</span>
+              <span
+                class={forceDark
+                  ? "font-mono text-xs tracking-[0.14em] uppercase text-white/55 truncate"
+                  : "font-mono text-xs tracking-[0.14em] uppercase text-[#787872] dark:text-neutral-400 truncate"}
+              >
+                {sectionTag}
+              </span>
+            </>
+          )}
+        </div>
+
+        <div class="flex items-center gap-3">
+          {!forceDark && (
+            <button
+              id="global-theme-toggle"
+              type="button"
+              aria-label="切换明暗主题"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono bg-black/[0.045] dark:bg-white/[0.08] hover:bg-black/[0.09] dark:hover:bg-white/[0.15] transition cursor-pointer"
+            >
+              <span id="theme-toggle-dot" class="w-1.5 h-1.5 rounded-full bg-[#d9480f]" />
+              <span id="theme-toggle-label">暗色</span>
+            </button>
+          )}
+          <a
+            href="/"
+            class={forceDark
+              ? "px-3 py-1.5 rounded-full text-xs font-mono text-white/65 hover:text-white bg-white/[0.07] hover:bg-white/[0.14] transition"
+              : "px-3 py-1.5 rounded-full text-xs font-mono text-[#6b6b66] dark:text-neutral-400 hover:text-[#161614] dark:hover:text-white bg-black/[0.04] dark:bg-white/[0.07] transition"}
+          >
+            首页
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 pb-32">
+      <slot />
+    </main>
+
+    <!-- Persistent Global Magnification Dock with 5 Custom Fullscreen Transitions -->
+    <DockPortal client:only="react" transition:persist="global-dock" />
+
+    <script>
+      function initCraftEnhancements() {
+        // 1) Global theme toggle sync
+        const btn = document.getElementById("global-theme-toggle");
+        const label = document.getElementById("theme-toggle-label");
+        const updateLabel = () => {
+          if (!label) return;
+          label.textContent = document.documentElement.classList.contains("dark")
+            ? "亮色"
+            : "暗色";
+        };
+        updateLabel();
+        if (btn && !btn.dataset.bound) {
+          btn.dataset.bound = "1";
+          btn.addEventListener("click", () => {
+            const nextDark = !document.documentElement.classList.contains("dark");
+            document.documentElement.classList.toggle("dark", nextDark);
+            localStorage.setItem("canl-theme", nextDark ? "dark" : "light");
+            updateLabel();
+            window.dispatchEvent(new CustomEvent("canl:theme-change", { detail: { dark: nextDark } }));
+          });
+        }
+
+        // 2) Reading progress bar
+        const bar = document.getElementById("reading-progress-bar");
+        if (bar) {
+          const onScroll = () => {
+            const max = document.documentElement.scrollHeight - window.innerHeight;
+            const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+            bar.style.transform = `scaleX(${p.toFixed(4)})`;
+          };
+          onScroll();
+          window.addEventListener("scroll", onScroll, { passive: true });
+        }
+
+        // 3) One-click copy buttons on code blocks
+        document.querySelectorAll<HTMLPreElement>(".craft-prose pre").forEach((pre) => {
+          if (pre.querySelector(".code-copy-btn")) return;
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "code-copy-btn";
+          copyBtn.textContent = "Copy";
+          copyBtn.addEventListener("click", async () => {
+            const code = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
+            try {
+              await navigator.clipboard.writeText(code);
+              copyBtn.textContent = "Copied";
+              copyBtn.dataset.copied = "true";
+              setTimeout(() => {
+                copyBtn.textContent = "Copy";
+                delete copyBtn.dataset.copied;
+              }, 1600);
+            } catch {
+              copyBtn.textContent = "Failed";
+            }
+          });
+          pre.appendChild(copyBtn);
+        });
+
+        // 4) Active TOC heading highlight
+        const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"));
+        if (tocLinks.length > 0) {
+          const headings = tocLinks
+            .map((a) => document.getElementById(a.dataset.tocLink || ""))
+            .filter((el): el is HTMLElement => Boolean(el));
+
+          const setActive = (id: string) => {
+            tocLinks.forEach((a) => {
+              const active = a.dataset.tocLink === id;
+              a.dataset.active = active ? "true" : "false";
+            });
+          };
+
+          const io = new IntersectionObserver(
+            (entries) => {
+              const visible = entries.find((e) => e.isIntersecting);
+              if (visible?.target.id) setActive(visible.target.id);
+            },
+            { rootMargin: "-90px 0px -70% 0px", threshold: 0.1 }
+          );
+          headings.forEach((h) => io.observe(h));
+        }
+      }
+
+      initCraftEnhancements();
+      document.addEventListener("astro:page-load", initCraftEnhancements);
+    </script>
+  </body>
+</html>

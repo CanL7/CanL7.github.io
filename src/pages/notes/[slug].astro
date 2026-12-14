@@ -1,0 +1,79 @@
+---
+import { getCollection, render } from "astro:content";
+import CraftLayout from "@/layouts/CraftLayout.astro";
+
+export async function getStaticPaths() {
+  const notes = await getCollection("notes", ({ data }) => !data.draft);
+  return notes.map((note) => ({
+    params: { slug: note.id },
+    props: { note },
+  }));
+}
+
+const { note } = Astro.props;
+const { Content, headings } = await render(note);
+const toc = headings.filter((h) => h.depth >= 1 && h.depth <= 3);
+
+const fmt = (d: Date) =>
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+---
+
+<CraftLayout
+  title={note.data.title}
+  description={note.data.description}
+  sectionTag="Notes"
+  readingProgress
+>
+  <article class="max-w-[1220px] mx-auto px-6 sm:px-10 pt-14 sm:pt-20">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+      <div class="lg:col-span-8 space-y-8 min-w-0">
+        <a
+          href="/notes"
+          class="inline-flex items-center gap-1.5 font-mono text-xs text-[#787872] dark:text-neutral-400 hover:text-[#d9480f] transition"
+        >
+          <span>←</span>
+          <span>返回学习笔记</span>
+        </a>
+
+        <header class="space-y-4 pb-8 border-b border-black/[0.08] dark:border-white/[0.08]">
+          <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs text-[#8a8a83] dark:text-neutral-500">
+            <span class="px-2.5 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.08] text-[#161614] dark:text-[#ecece9]">
+              {note.data.group}
+            </span>
+            <span>{fmt(note.data.published)}</span>
+          </div>
+          <h1 class="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
+            {note.data.title}
+          </h1>
+        </header>
+
+        <div class="prose max-w-none craft-prose">
+          <Content />
+        </div>
+      </div>
+
+      {toc.length > 0 && (
+        <aside class="hidden lg:block lg:col-span-4 sticky top-24">
+          <div class="rounded-[22px] bg-white dark:bg-white/[0.035] ring-1 ring-black/[0.06] dark:ring-white/[0.08] p-6 space-y-3.5 max-h-[72vh] overflow-y-auto">
+            <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[#8a8a83] dark:text-neutral-500">
+              ON THIS PAGE
+            </div>
+            <ul class="space-y-1.5 text-xs">
+              {toc.map((h) => (
+                <li style={`padding-left: ${(h.depth - 1) * 12}px`}>
+                  <a
+                    href={`#${h.slug}`}
+                    data-toc-link={h.slug}
+                    class="block py-1 text-[#787872] dark:text-neutral-400 hover:text-[#161614] dark:hover:text-white data-[active=true]:text-[#d9480f] data-[active=true]:font-semibold transition truncate"
+                  >
+                    {h.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      )}
+    </div>
+  </article>
+</CraftLayout>

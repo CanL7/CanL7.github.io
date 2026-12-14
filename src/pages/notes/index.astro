@@ -1,0 +1,41 @@
+---
+import { getCollection } from "astro:content";
+import CraftLayout from "@/layouts/CraftLayout.astro";
+import { NotesFilter, type NoteSummary } from "@/components/NotesFilter";
+
+const rawNotes = (await getCollection("notes", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.published.getTime() - a.data.published.getTime()
+);
+
+const fmt = (d: Date) =>
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+
+const notes: NoteSummary[] = rawNotes.map((n) => ({
+  slug: n.id,
+  title: n.data.title,
+  description: n.data.description,
+  group: n.data.group,
+  tags: n.data.tags,
+  date: fmt(n.data.published),
+}));
+---
+
+<CraftLayout title="学习笔记" sectionTag="Notes">
+  <section class="max-w-[1220px] mx-auto px-6 sm:px-10 pt-14 sm:pt-20 space-y-12">
+    <header class="pb-8 border-b border-black/[0.08] dark:border-white/[0.08] flex flex-wrap items-end justify-between gap-6">
+      <div class="space-y-2">
+        <div class="font-mono text-xs tracking-[0.18em] uppercase text-[#8a8a83] dark:text-neutral-500">
+          NOTES · 技术知识库
+        </div>
+        <h1 class="font-display text-4xl sm:text-6xl font-semibold tracking-tight">
+          学习笔记
+        </h1>
+      </div>
+      <div class="font-mono text-xs tabular-nums text-[#8a8a83] dark:text-neutral-500">
+        {String(notes.length).padStart(2, "0")} DOCUMENTS
+      </div>
+    </header>
+
+    <NotesFilter client:load notes={notes} />
+  </section>
+</CraftLayout>

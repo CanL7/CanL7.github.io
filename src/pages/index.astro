@@ -1,0 +1,37 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "@/styles/global.css";
+import { ScrollStoryBlog } from "@/components/ScrollStoryBlog";
+import { DockPortal } from "@/components/DockPortal";
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CanL</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+SC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <ClientRouter />
+    <script is:inline>
+      (() => {
+        const applyTheme = () => {
+          const saved = localStorage.getItem("canl-theme");
+          document.documentElement.classList.toggle("dark", saved === "dark");
+        };
+        applyTheme();
+        document.addEventListener("astro:after-swap", applyTheme);
+      })();
+    </script>
+  </head>
+  <body class="m-0 bg-[#090a0c] text-[#161614]">
+    <ScrollStoryBlog client:load />
+    <DockPortal client:only="react" transition:persist="global-dock" />
+  </body>
+</html>

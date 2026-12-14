@@ -1,0 +1,65 @@
+---
+import { getCollection } from "astro:content";
+import CraftLayout from "@/layouts/CraftLayout.astro";
+
+const posts = (await getCollection("posts", ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.published.getTime() - a.data.published.getTime()
+);
+
+const fmt = (d: Date) =>
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+
+const estMin = (body: string) => Math.max(1, Math.ceil(body.length / 450));
+---
+
+<CraftLayout title="文章" sectionTag="Writing">
+  <section class="max-w-[1220px] mx-auto px-6 sm:px-10 pt-14 sm:pt-20 space-y-12">
+    <header class="pb-8 border-b border-black/[0.08] dark:border-white/[0.08] flex flex-wrap items-end justify-between gap-6">
+      <div class="space-y-2">
+        <div class="font-mono text-xs tracking-[0.18em] uppercase text-[#8a8a83] dark:text-neutral-500">
+          WRITING · 原创主站
+        </div>
+        <h1 class="font-display text-4xl sm:text-6xl font-semibold tracking-tight">
+          文章
+        </h1>
+      </div>
+      <div class="font-mono text-xs tabular-nums text-[#8a8a83] dark:text-neutral-500">
+        {String(posts.length).padStart(2, "0")} POSTS
+      </div>
+    </header>
+
+    <div class="divide-y divide-black/[0.07] dark:divide-white/[0.08]">
+      {posts.map((post, idx) => (
+        <a
+          href={`/posts/${post.id}`}
+          class="group py-8 sm:py-10 -mx-4 px-4 rounded-2xl grid grid-cols-1 md:grid-cols-12 gap-4 items-baseline hover:bg-white dark:hover:bg-white/[0.04] transition-colors"
+        >
+          <div class="md:col-span-2 flex items-center gap-3 font-mono text-xs text-[#8a8a83] dark:text-neutral-500 tabular-nums">
+            <span>{String(idx + 1).padStart(2, "0")}</span>
+            <span>·</span>
+            <span>{fmt(post.data.published)}</span>
+          </div>
+
+          <div class="md:col-span-8 space-y-2">
+            <h2 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight group-hover:translate-x-1 transition-transform">
+              {post.data.title}
+            </h2>
+            {post.data.description && (
+              <p class="text-sm sm:text-base text-[#6b6b66] dark:text-neutral-400 leading-relaxed">
+                {post.data.description}
+              </p>
+            )}
+          </div>
+
+          <div class="md:col-span-2 flex items-center md:justify-end gap-2.5 text-xs font-mono text-[#8a8a83] dark:text-neutral-500">
+            <span class="px-2.5 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.08]">
+              {post.data.category}
+            </span>
+            <span>{estMin(post.body)}m</span>
+            <span class="group-hover:text-[#d9480f] transition-colors">↗</span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+</CraftLayout>

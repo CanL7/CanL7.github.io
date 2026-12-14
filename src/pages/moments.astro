@@ -1,0 +1,61 @@
+---
+import { getCollection, render } from "astro:content";
+import CraftLayout from "@/layouts/CraftLayout.astro";
+
+const rawMoments = (await getCollection("moments")).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime()
+);
+
+const moments = await Promise.all(
+  rawMoments.map(async (m) => ({
+    ...m,
+    rendered: await render(m),
+  }))
+);
+
+const fmt = (d: Date) =>
+  `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+---
+
+<CraftLayout title="碎碎念" sectionTag="Moments">
+  <section class="max-w-[820px] mx-auto px-6 sm:px-10 pt-14 sm:pt-20 space-y-14">
+    <header class="pb-8 border-b border-black/[0.08] dark:border-white/[0.08] flex flex-wrap items-end justify-between gap-6">
+      <div class="space-y-2">
+        <div class="font-mono text-xs tracking-[0.18em] uppercase text-[#8a8a83] dark:text-neutral-500">
+          MOMENTS · 实时切片
+        </div>
+        <h1 class="font-display text-4xl sm:text-6xl font-semibold tracking-tight">
+          碎碎念
+        </h1>
+      </div>
+      <div class="font-mono text-xs tabular-nums text-[#8a8a83] dark:text-neutral-500">
+        {String(moments.length).padStart(2, "0")} LOGS
+      </div>
+    </header>
+
+    <div class="relative border-l border-black/[0.1] dark:border-white/[0.12] pl-7 sm:pl-10 ml-2 space-y-10">
+      {moments.map(({ data, rendered: { Content } }) => (
+        <article class="relative space-y-2.5">
+          <span
+            aria-hidden="true"
+            class="absolute -left-[33px] sm:-left-[45px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#d9480f] ring-4 ring-[#f7f7f5] dark:ring-[#0b0b0c]"
+          />
+
+          <div class="flex items-center gap-2.5 font-mono text-xs text-[#8a8a83] dark:text-neutral-500">
+            <span class="tabular-nums">{fmt(data.date)}</span>
+            <span>·</span>
+            <span class="px-2 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.08] text-[#161614] dark:text-[#ecece9]">
+              {data.tag}
+            </span>
+          </div>
+
+          <div class="rounded-[20px] bg-white dark:bg-white/[0.04] ring-1 ring-black/[0.06] dark:ring-white/[0.08] p-5 sm:p-6">
+            <div class="prose max-w-none craft-prose text-[15px] sm:text-base prose-p:m-0">
+              <Content />
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+</CraftLayout>
