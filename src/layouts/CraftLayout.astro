@@ -2,6 +2,7 @@
 import { ClientRouter } from "astro:transitions";
 import "@/styles/global.css";
 import { DockPortal } from "@/components/DockPortal";
+import { DayNightToggle } from "@/components/DayNightToggle";
 
 interface Props {
   title?: string;
@@ -97,15 +98,7 @@ const fullTitle = title === "CanL" ? "CanL" : `${title} · CanL`;
 
         <div class="flex items-center gap-3">
           {!forceDark && (
-            <button
-              id="global-theme-toggle"
-              type="button"
-              aria-label="切换明暗主题"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono bg-black/[0.045] dark:bg-white/[0.08] hover:bg-black/[0.09] dark:hover:bg-white/[0.15] transition cursor-pointer"
-            >
-              <span id="theme-toggle-dot" class="w-1.5 h-1.5 rounded-full bg-[#d9480f]" />
-              <span id="theme-toggle-label">暗色</span>
-            </button>
+            <DayNightToggle client:load />
           )}
           <a
             href="/"
@@ -128,28 +121,7 @@ const fullTitle = title === "CanL" ? "CanL" : `${title} · CanL`;
 
     <script>
       function initCraftEnhancements() {
-        // 1) Global theme toggle sync
-        const btn = document.getElementById("global-theme-toggle");
-        const label = document.getElementById("theme-toggle-label");
-        const updateLabel = () => {
-          if (!label) return;
-          label.textContent = document.documentElement.classList.contains("dark")
-            ? "亮色"
-            : "暗色";
-        };
-        updateLabel();
-        if (btn && !btn.dataset.bound) {
-          btn.dataset.bound = "1";
-          btn.addEventListener("click", () => {
-            const nextDark = !document.documentElement.classList.contains("dark");
-            document.documentElement.classList.toggle("dark", nextDark);
-            localStorage.setItem("canl-theme", nextDark ? "dark" : "light");
-            updateLabel();
-            window.dispatchEvent(new CustomEvent("canl:theme-change", { detail: { dark: nextDark } }));
-          });
-        }
-
-        // 2) Reading progress bar
+        // 1) Reading progress bar
         const bar = document.getElementById("reading-progress-bar");
         if (bar) {
           const onScroll = () => {
@@ -161,7 +133,7 @@ const fullTitle = title === "CanL" ? "CanL" : `${title} · CanL`;
           window.addEventListener("scroll", onScroll, { passive: true });
         }
 
-        // 3) One-click copy buttons on code blocks
+        // 2) One-click copy buttons on code blocks
         document.querySelectorAll<HTMLPreElement>(".craft-prose pre").forEach((pre) => {
           if (pre.querySelector(".code-copy-btn")) return;
           const copyBtn = document.createElement("button");
@@ -184,30 +156,6 @@ const fullTitle = title === "CanL" ? "CanL" : `${title} · CanL`;
           });
           pre.appendChild(copyBtn);
         });
-
-        // 4) Active TOC heading highlight
-        const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"));
-        if (tocLinks.length > 0) {
-          const headings = tocLinks
-            .map((a) => document.getElementById(a.dataset.tocLink || ""))
-            .filter((el): el is HTMLElement => Boolean(el));
-
-          const setActive = (id: string) => {
-            tocLinks.forEach((a) => {
-              const active = a.dataset.tocLink === id;
-              a.dataset.active = active ? "true" : "false";
-            });
-          };
-
-          const io = new IntersectionObserver(
-            (entries) => {
-              const visible = entries.find((e) => e.isIntersecting);
-              if (visible?.target.id) setActive(visible.target.id);
-            },
-            { rootMargin: "-90px 0px -70% 0px", threshold: 0.1 }
-          );
-          headings.forEach((h) => io.observe(h));
-        }
       }
 
       initCraftEnhancements();

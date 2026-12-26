@@ -1,6 +1,8 @@
 ---
 import { getCollection, render } from "astro:content";
 import CraftLayout from "@/layouts/CraftLayout.astro";
+import { ReadingTools } from "@/components/ReadingTools";
+import { TocFollow } from "@/components/TocFollow";
 
 export async function getStaticPaths() {
   const notes = await getCollection("notes", ({ data }) => !data.draft);
@@ -45,6 +47,7 @@ const fmt = (d: Date) =>
           <h1 class="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
             {note.data.title}
           </h1>
+          <ReadingTools client:load />
         </header>
 
         <div class="prose max-w-none craft-prose">
@@ -52,28 +55,7 @@ const fmt = (d: Date) =>
         </div>
       </div>
 
-      {toc.length > 0 && (
-        <aside class="hidden lg:block lg:col-span-4 sticky top-24">
-          <div class="rounded-[22px] bg-white dark:bg-white/[0.035] ring-1 ring-black/[0.06] dark:ring-white/[0.08] p-6 space-y-3.5 max-h-[72vh] overflow-y-auto">
-            <div class="font-mono text-[11px] tracking-[0.16em] uppercase text-[#8a8a83] dark:text-neutral-500">
-              ON THIS PAGE
-            </div>
-            <ul class="space-y-1.5 text-xs">
-              {toc.map((h) => (
-                <li style={`padding-left: ${(h.depth - 1) * 12}px`}>
-                  <a
-                    href={`#${h.slug}`}
-                    data-toc-link={h.slug}
-                    class="block py-1 text-[#787872] dark:text-neutral-400 hover:text-[#161614] dark:hover:text-white data-[active=true]:text-[#d9480f] data-[active=true]:font-semibold transition truncate"
-                  >
-                    {h.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </aside>
-      )}
+      {toc.length > 0 && <TocFollow client:load headings={toc} />}
     </div>
   </article>
 </CraftLayout>

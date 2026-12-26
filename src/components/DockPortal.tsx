@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { navigate } from "astro:transitions/client";
 import { BookOpen, Feather, Github, Home, Sparkles, User } from "lucide-react";
+import { BackToTop } from "@/components/BackToTop";
 
 type DockId = "home" | "writing" | "notes" | "moments" | "about" | "github";
 
@@ -41,6 +42,13 @@ interface PortalState {
   sublabel: string;
 }
 
+interface PrismRect {
+  left: number;
+  width: number;
+  height: number;
+  opacity: number;
+}
+
 function getActiveDockId(pathname: string): DockId {
   if (pathname.startsWith("/posts")) return "writing";
   if (pathname.startsWith("/notes")) return "notes";
@@ -60,10 +68,38 @@ export function DockPortal() {
   const [mouseX, setMouseX] = useState<number | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [portal, setPortal] = useState<PortalState | null>(null);
+  const [prism, setPrism] = useState<PrismRect>({ left: 0, width: 40, height: 40, opacity: 0 });
 
+  const navRef = useRef<HTMLElement | null>(null);
   const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const portalLock = useRef(false);
   const failsafeTimer = useRef<number | null>(null);
+
+  const activeId = getActiveDockId(pathname);
+  const isAboutDark = pathname.startsWith("/about");
+  const dockDark = dark || isAboutDark;
+
+  // Measure target icon position for the sliding optical glass prism lens
+  const syncPrismLens = () => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const targetId = hoveredId ?? activeId;
+    const idx = DOCK_ITEMS.findIndex((i) => i.id === targetId);
+    const el = idx >= 0 ? itemRefs.current[idx] : null;
+    if (!el) return;
+    setPrism({
+      left: el.offsetLeft,
+      width: el.offsetWidth,
+      height: el.offsetHeight,
+      opacity: 1,
+    });
+  };
+
+  useLayoutEffect(() => {
+    syncPrismLens();
+    const raf = requestAnimationFrame(syncPrismLens);
+    return () => cancelAnimationFrame(raf);
+  }, [hoveredId, activeId, mouseX, visible]);
 
   // Sync theme, pathname, and scroll visibility across Astro ClientRouter transitions
   useEffect(() => {
@@ -156,29 +192,22 @@ export function DockPortal() {
       sublabel: item.sublabel,
     });
 
-    // Advance to holding (expanded fullscreen) on next frame
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         setPortal((prev) => (prev ? { ...prev, phase: "holding" } : null));
       });
     });
 
-    // Navigate silently right as the fullscreen morph completes
     window.setTimeout(() => {
       setPathname(item.href);
       navigate(item.href);
     }, 430);
 
-    // Failsafe cleanup in case navigation is interrupted
     failsafeTimer.current = window.setTimeout(() => {
       setPortal(null);
       portalLock.current = false;
     }, 1500);
   };
-
-  const activeId = getActiveDockId(pathname);
-  const isAboutDark = pathname.startsWith("/about");
-  const dockDark = dark || isAboutDark;
 
   const PortalIcon =
     portal ? DOCK_ITEMS.find((i) => i.id === portal.id)?.icon ?? Home : Home;
@@ -213,7 +242,6 @@ export function DockPortal() {
                   transition: "clip-path 420ms cubic-bezier(0.76, 0, 0.24, 1)",
                 }}
               />
-              {/* Opening Book Spine Crease */}
               <div
                 className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
                 style={{
@@ -226,7 +254,6 @@ export function DockPortal() {
                   transition: "transform 360ms cubic-bezier(0.22, 1, 0.36, 1) 80ms",
                 }}
               />
-              {/* Twin sweeping page wings */}
               <div
                 className="absolute inset-y-0 left-0 w-1/2 origin-right"
                 style={{
@@ -291,7 +318,6 @@ export function DockPortal() {
             className="absolute inset-0 flex flex-col items-center justify-center gap-4"
             style={{ color: portal.fg }}
           >
-            {/* ABOUT: Camera viewfinder corner brackets locking in */}
             {portal.id === "about" && (
               <div
                 className="absolute w-56 h-36 pointer-events-none"
@@ -308,7 +334,6 @@ export function DockPortal() {
               </div>
             )}
 
-            {/* MOMENTS: Soft expanding aura ring */}
             {portal.id === "moments" && (
               <div
                 className="absolute w-28 h-28 rounded-full border border-[#d9480f]/40 pointer-events-none"
@@ -320,7 +345,6 @@ export function DockPortal() {
               />
             )}
 
-            {/* HOME: Optical iris ring */}
             {portal.id === "home" && (
               <div
                 className="absolute w-40 h-40 rounded-full border border-white/25 pointer-events-none"
@@ -349,7 +373,6 @@ export function DockPortal() {
               <PortalIcon className="size-8 stroke-[1.5]" />
             </div>
 
-            {/* WRITING: Crisp terracotta ink stroke drawn under feather */}
             {portal.id === "writing" && (
               <div
                 className="w-28 h-[2px] rounded-full bg-[#d9480f] origin-left"
@@ -374,13 +397,17 @@ export function DockPortal() {
         </div>
       )}
 
-      {/* ================= PERSISTENT FLOATING MAGNIFICATION DOCK ================= */}
+      {/* ================= FLOATING SCROLL PROGRESS BACK-TO-TOP ================= */}
+      <BackToTop dark={dockDark} />
+
+      {/* ================= PERSISTENT PRISM-GLASS MAGNIFICATION DOCK ================= */}
       <div
         className={`fixed bottom-5 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
         }`}
       >
         <nav
+          ref={navRef}
           aria-label="快捷 Dock"
           onMouseMove={(e) => setMouseX(e.clientX)}
           onMouseLeave={() => {
@@ -391,16 +418,41 @@ export function DockPortal() {
             backgroundColor: dockDark ? "rgba(20, 20, 24, 0.86)" : "rgba(255, 255, 255, 0.88)",
             border: dockDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(0, 0, 0, 0.08)",
             boxShadow: dockDark
-              ? "0 16px 40px -8px rgba(0, 0, 0, 0.8)"
-              : "0 14px 36px -10px rgba(0, 0, 0, 0.14)",
+              ? "0 18px 44px -10px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255,255,255,0.08)"
+              : "0 16px 38px -10px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255,255,255,0.9)",
           }}
           className={`${
             visible ? "pointer-events-auto" : "pointer-events-none"
-          } inline-flex items-end gap-1.5 px-2.5 py-2 rounded-2xl backdrop-blur-2xl transition-colors duration-300`}
+          } relative inline-flex items-end gap-1.5 px-2.5 py-2 rounded-2xl backdrop-blur-2xl transition-colors duration-300`}
         >
+          {/* DawnUI Prism-Dock Sliding Optical Glass Lens */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-2 left-0 rounded-xl will-change-transform"
+            style={{
+              transform: `translate3d(${prism.left}px, 0, 0)`,
+              width: `${prism.width}px`,
+              height: `${prism.height}px`,
+              opacity: prism.opacity,
+              transition:
+                "transform 280ms cubic-bezier(0.2, 0.78, 0.18, 1), width 180ms cubic-bezier(0.2, 0.78, 0.18, 1), height 180ms cubic-bezier(0.2, 0.78, 0.18, 1), opacity 220ms ease",
+              background: dockDark
+                ? "linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.08) 55%, rgba(217,72,15,0.12) 100%)"
+                : hoveredId && hoveredId !== activeId
+                  ? "linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(242,240,235,0.75) 65%, rgba(217,72,15,0.08) 100%)"
+                  : "linear-gradient(180deg, rgba(28,28,26,0.96) 0%, rgba(22,22,20,0.98) 100%)",
+              boxShadow: dockDark
+                ? "inset 0 1px 0 rgba(255,255,255,0.36), inset 0 -1px 0 rgba(217,72,15,0.25), 0 6px 18px -6px rgba(0,0,0,0.6)"
+                : hoveredId && hoveredId !== activeId
+                  ? "inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(217,72,15,0.2), 0 6px 16px -6px rgba(0,0,0,0.14), 0 0 0 1px rgba(0,0,0,0.06)"
+                  : "inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 16px -6px rgba(0,0,0,0.32)",
+            }}
+          />
+
           {DOCK_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             const isActive = item.id === activeId;
+            const isLensTarget = (hoveredId ?? activeId) === item.id;
             let size = 40;
             if (mouseX !== null && itemRefs.current[idx]) {
               const rect = itemRefs.current[idx]!.getBoundingClientRect();
@@ -412,6 +464,16 @@ export function DockPortal() {
                 size = 40 + factor * factor * 20;
               }
             }
+
+            const iconColor = dockDark
+              ? isLensTarget || isActive
+                ? "#ffffff"
+                : "#b8b8b2"
+              : isActive && (!hoveredId || hoveredId === activeId)
+                ? "#ffffff"
+                : isLensTarget
+                  ? "#161614"
+                  : "#3a3a36";
 
             return (
               <a
@@ -429,16 +491,17 @@ export function DockPortal() {
                   }
                 }}
                 onMouseEnter={() => setHoveredId(item.id)}
-                style={{ width: `${size}px`, height: `${size}px` }}
-                className={`relative flex items-center justify-center rounded-xl transition-[width,height,background-color] duration-150 ease-out ${
-                  dockDark
-                    ? isActive
-                      ? "bg-white/[0.15] text-white ring-1 ring-white/25"
-                      : "bg-white/[0.06] hover:bg-white/[0.14] text-neutral-300 ring-1 ring-white/[0.08]"
-                    : isActive
-                      ? "bg-[#161614] text-white shadow-xs"
-                      : "bg-black/[0.035] hover:bg-black/[0.08] text-neutral-800 ring-1 ring-black/[0.05]"
-                }`}
+                style={{
+                  width: `${size}px`,
+                  height: `${size}px`,
+                  color: iconColor,
+                  backgroundColor: isLensTarget
+                    ? "transparent"
+                    : dockDark
+                      ? "rgba(255,255,255,0.04)"
+                      : "rgba(0,0,0,0.025)",
+                }}
+                className="relative z-10 flex items-center justify-center rounded-xl transition-[width,height,color,transform] duration-150 ease-out active:scale-92"
               >
                 {hoveredId === item.id && (
                   <span

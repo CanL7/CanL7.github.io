@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from "astro:content";
 import CraftLayout from "@/layouts/CraftLayout.astro";
+import { ReadingTools } from "@/components/ReadingTools";
 
 export async function getStaticPaths() {
   const posts = await getCollection("posts", ({ data }) => !data.draft);
@@ -52,6 +53,8 @@ const estMin = Math.max(1, Math.ceil(post.body.length / 450));
           {post.data.description}
         </p>
       )}
+
+      <ReadingTools client:load />
     </header>
 
     <div class="prose max-w-none craft-prose">

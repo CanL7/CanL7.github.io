@@ -7,10 +7,9 @@ import {
   Check,
   Copy,
   Github,
-  Moon,
-  Sun,
 } from "lucide-react";
 import { GlassTabs, type GlassTabOption } from "@/components/liquid-glass";
+import { DayNightToggle } from "@/components/DayNightToggle";
 
 const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -429,6 +428,19 @@ export function ScrollStoryBlog() {
   const [timeStr, setTimeStr] = useState("");
   const rowRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const listRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onTheme = (e: Event) => {
+      const detail = (e as CustomEvent<{ dark?: boolean }>).detail;
+      if (typeof detail?.dark === "boolean") {
+        setDarkBlog(detail.dark);
+      } else {
+        setDarkBlog(document.documentElement.classList.contains("dark"));
+      }
+    };
+    window.addEventListener("canl:theme-change", onTheme);
+    return () => window.removeEventListener("canl:theme-change", onTheme);
+  }, []);
 
   useEffect(() => {
     const tick = () => {
@@ -1255,21 +1267,7 @@ export function ScrollStoryBlog() {
                 highlightClassName={darkBlog ? "bg-neutral-700" : "bg-white shadow-xs"}
               />
 
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !darkBlog;
-                  setDarkBlog(next);
-                  document.documentElement.classList.toggle("dark", next);
-                  localStorage.setItem("canl-theme", next ? "dark" : "light");
-                  window.dispatchEvent(new CustomEvent("canl:theme-change", { detail: { dark: next } }));
-                }}
-                aria-label="切换明暗主题"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-black/[0.05] dark:bg-white/[0.08] hover:bg-black/[0.09] dark:hover:bg-white/[0.15] transition cursor-pointer"
-              >
-                {darkBlog ? <Sun className="size-3.5" /> : <Moon className="size-3.5" />}
-                <span>{darkBlog ? "亮色" : "暗色"}</span>
-              </button>
+              <DayNightToggle onChange={setDarkBlog} />
             </div>
           </header>
 
