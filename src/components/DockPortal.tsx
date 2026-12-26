@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { navigate } from "astro:transitions/client";
 import { BookOpen, Feather, Github, Home, Sparkles, User } from "lucide-react";
 import { BackToTop } from "@/components/BackToTop";
@@ -42,19 +42,44 @@ interface PortalState {
   sublabel: string;
 }
 
-interface PrismRect {
-  left: number;
-  width: number;
-  height: number;
-  opacity: number;
-}
-
 function getActiveDockId(pathname: string): DockId {
   if (pathname.startsWith("/posts")) return "writing";
   if (pathname.startsWith("/notes")) return "notes";
   if (pathname.startsWith("/moments")) return "moments";
   if (pathname.startsWith("/about")) return "about";
   return "home";
+}
+
+const SLOT_SIZE = 42;
+const SLOT_GAP = 6;
+const NAV_PAD = 6;
+
+function getSlotLeft(idx: number) {
+  return NAV_PAD + idx * (SLOT_SIZE + SLOT_GAP);
+}
+
+function getSlotCenter(idx: number) {
+  return getSlotLeft(idx) + SLOT_SIZE / 2;
+}
+
+function computeDockTransform(idx: number, mouseRelX: number | null) {
+  if (mouseRelX === null) {
+    return { scale: 1, liftY: 0, pushX: 0 };
+  }
+  const center = getSlotCenter(idx);
+  const signed = center - mouseRelX;
+  const dist = Math.abs(signed);
+  const maxDist = 112;
+  if (dist >= maxDist) {
+    return { scale: 1, liftY: 0, pushX: 0 };
+  }
+  const wave = Math.cos((dist / maxDist) * (Math.PI / 2));
+  const factor = wave * wave;
+  const scale = 1 + factor * 0.32;
+  const liftY = factor * 10;
+  // Purely deterministic neighbor breathing room (never reads layout rects -> zero jitter)
+  const pushX = Math.sign(signed) * Math.sin((dist / maxDist) * Math.PI) * 5;
+  return { scale, liftY, pushX };
 }
 
 export function DockPortal() {
@@ -65,41 +90,17 @@ export function DockPortal() {
   const [visible, setVisible] = useState(() =>
     typeof window !== "undefined" ? window.location.pathname !== "/" : true
   );
-  const [mouseX, setMouseX] = useState<number | null>(null);
+  const [mouseRelX, setMouseRelX] = useState<number | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [portal, setPortal] = useState<PortalState | null>(null);
-  const [prism, setPrism] = useState<PrismRect>({ left: 0, width: 40, height: 40, opacity: 0 });
 
   const navRef = useRef<HTMLElement | null>(null);
-  const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const portalLock = useRef(false);
   const failsafeTimer = useRef<number | null>(null);
 
   const activeId = getActiveDockId(pathname);
   const isAboutDark = pathname.startsWith("/about");
   const dockDark = dark || isAboutDark;
-
-  // Measure target icon position for the sliding optical glass prism lens
-  const syncPrismLens = () => {
-    const nav = navRef.current;
-    if (!nav) return;
-    const targetId = hoveredId ?? activeId;
-    const idx = DOCK_ITEMS.findIndex((i) => i.id === targetId);
-    const el = idx >= 0 ? itemRefs.current[idx] : null;
-    if (!el) return;
-    setPrism({
-      left: el.offsetLeft,
-      width: el.offsetWidth,
-      height: el.offsetHeight,
-      opacity: 1,
-    });
-  };
-
-  useLayoutEffect(() => {
-    syncPrismLens();
-    const raf = requestAnimationFrame(syncPrismLens);
-    return () => cancelAnimationFrame(raf);
-  }, [hoveredId, activeId, mouseX, visible]);
 
   // Sync theme, pathname, and scroll visibility across Astro ClientRouter transitions
   useEffect(() => {
@@ -178,7 +179,7 @@ export function DockPortal() {
 
     portalLock.current = true;
     setHoveredId(null);
-    setMouseX(null);
+    setMouseRelX(null);
 
     setPortal({
       id,
@@ -409,61 +410,67 @@ export function DockPortal() {
         <nav
           ref={navRef}
           aria-label="快捷 Dock"
-          onMouseMove={(e) => setMouseX(e.clientX)}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            setMouseRelX(e.clientX - rect.left);
+          }}
           onMouseLeave={() => {
-            setMouseX(null);
+            setMouseRelX(null);
             setHoveredId(null);
           }}
           style={{
-            backgroundColor: dockDark ? "rgba(20, 20, 24, 0.86)" : "rgba(255, 255, 255, 0.88)",
+            backgroundColor: dockDark ? "rgba(20, 20, 24, 0.88)" : "rgba(255, 255, 255, 0.9)",
             border: dockDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(0, 0, 0, 0.08)",
             boxShadow: dockDark
               ? "0 18px 44px -10px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255,255,255,0.08)"
               : "0 16px 38px -10px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255,255,255,0.9)",
+            padding: `${NAV_PAD}px`,
+            gap: `${SLOT_GAP}px`,
           }}
           className={`${
             visible ? "pointer-events-auto" : "pointer-events-none"
-          } relative inline-flex items-end gap-1.5 px-2.5 py-2 rounded-2xl backdrop-blur-2xl transition-colors duration-300`}
+          } relative inline-flex items-end rounded-2xl backdrop-blur-2xl transition-colors duration-300`}
         >
-          {/* DawnUI Prism-Dock Sliding Optical Glass Lens */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-2 left-0 rounded-xl will-change-transform"
-            style={{
-              transform: `translate3d(${prism.left}px, 0, 0)`,
-              width: `${prism.width}px`,
-              height: `${prism.height}px`,
-              opacity: prism.opacity,
-              transition:
-                "transform 280ms cubic-bezier(0.2, 0.78, 0.18, 1), width 180ms cubic-bezier(0.2, 0.78, 0.18, 1), height 180ms cubic-bezier(0.2, 0.78, 0.18, 1), opacity 220ms ease",
-              background: dockDark
-                ? "linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.08) 55%, rgba(217,72,15,0.12) 100%)"
-                : hoveredId && hoveredId !== activeId
-                  ? "linear-gradient(180deg, rgba(255,255,255,0.95) 0%, rgba(242,240,235,0.75) 65%, rgba(217,72,15,0.08) 100%)"
-                  : "linear-gradient(180deg, rgba(28,28,26,0.96) 0%, rgba(22,22,20,0.98) 100%)",
-              boxShadow: dockDark
-                ? "inset 0 1px 0 rgba(255,255,255,0.36), inset 0 -1px 0 rgba(217,72,15,0.25), 0 6px 18px -6px rgba(0,0,0,0.6)"
-                : hoveredId && hoveredId !== activeId
-                  ? "inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(217,72,15,0.2), 0 6px 16px -6px rgba(0,0,0,0.14), 0 0 0 1px rgba(0,0,0,0.06)"
-                  : "inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 16px -6px rgba(0,0,0,0.32)",
-            }}
-          />
+          {/* DawnUI Prism-Dock Optical Glass Lens (tracks exact GPU jump transform of target slot) */}
+          {(() => {
+            const targetId = hoveredId ?? activeId;
+            const targetIdx = Math.max(
+              0,
+              DOCK_ITEMS.findIndex((i) => i.id === targetId)
+            );
+            const { scale, liftY, pushX } = computeDockTransform(targetIdx, mouseRelX);
+            const lensX = getSlotLeft(targetIdx) + pushX;
+            return (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 bottom-[6px] rounded-xl will-change-transform"
+                style={{
+                  width: `${SLOT_SIZE}px`,
+                  height: `${SLOT_SIZE}px`,
+                  transformOrigin: "bottom center",
+                  transform: `translate3d(${lensX.toFixed(2)}px, ${(-liftY).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`,
+                  transition: "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+                  background: dockDark
+                    ? "linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.09) 60%, rgba(217,72,15,0.14) 100%)"
+                    : hoveredId && hoveredId !== activeId
+                      ? "linear-gradient(180deg, rgba(255,255,255,0.98) 0%, rgba(242,240,235,0.86) 65%, rgba(217,72,15,0.09) 100%)"
+                      : "linear-gradient(180deg, rgba(28,28,26,0.96) 0%, rgba(22,22,20,0.98) 100%)",
+                  boxShadow: dockDark
+                    ? "inset 0 1px 0 rgba(255,255,255,0.36), inset 0 -1px 0 rgba(217,72,15,0.25), 0 8px 20px -6px rgba(0,0,0,0.65)"
+                    : hoveredId && hoveredId !== activeId
+                      ? "inset 0 1px 0 rgba(255,255,255,1), inset 0 -1px 0 rgba(217,72,15,0.2), 0 8px 18px -6px rgba(0,0,0,0.14), 0 0 0 1px rgba(0,0,0,0.06)"
+                      : "inset 0 1px 0 rgba(255,255,255,0.22), 0 8px 18px -6px rgba(0,0,0,0.32)",
+                }}
+              />
+            );
+          })()}
 
           {DOCK_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             const isActive = item.id === activeId;
+            const isHovered = hoveredId === item.id;
             const isLensTarget = (hoveredId ?? activeId) === item.id;
-            let size = 40;
-            if (mouseX !== null && itemRefs.current[idx]) {
-              const rect = itemRefs.current[idx]!.getBoundingClientRect();
-              const center = rect.left + rect.width / 2;
-              const dist = Math.abs(mouseX - center);
-              const maxDist = 120;
-              if (dist < maxDist) {
-                const factor = Math.cos((dist / maxDist) * (Math.PI / 2));
-                size = 40 + factor * factor * 20;
-              }
-            }
+            const { scale, liftY, pushX } = computeDockTransform(idx, mouseRelX);
 
             const iconColor = dockDark
               ? isLensTarget || isActive
@@ -478,9 +485,6 @@ export function DockPortal() {
             return (
               <a
                 key={item.id}
-                ref={(el) => {
-                  itemRefs.current[idx] = el;
-                }}
                 href={item.href}
                 target={item.external ? "_blank" : undefined}
                 rel={item.external ? "noreferrer" : undefined}
@@ -492,20 +496,23 @@ export function DockPortal() {
                 }}
                 onMouseEnter={() => setHoveredId(item.id)}
                 style={{
-                  width: `${size}px`,
-                  height: `${size}px`,
+                  width: `${SLOT_SIZE}px`,
+                  height: `${SLOT_SIZE}px`,
                   color: iconColor,
+                  transformOrigin: "bottom center",
+                  transform: `translate3d(${pushX.toFixed(2)}px, ${(-liftY).toFixed(2)}px, 0) scale(${scale.toFixed(4)})`,
                   backgroundColor: isLensTarget
                     ? "transparent"
                     : dockDark
-                      ? "rgba(255,255,255,0.04)"
-                      : "rgba(0,0,0,0.025)",
+                      ? "rgba(255,255,255,0.045)"
+                      : "rgba(0,0,0,0.03)",
                 }}
-                className="relative z-10 flex items-center justify-center rounded-xl transition-[width,height,color,transform] duration-150 ease-out active:scale-92"
+                className="relative z-10 flex items-center justify-center rounded-xl will-change-transform transition-[transform,color,background-color] duration-150 ease-out"
               >
-                {hoveredId === item.id && (
+                {isHovered && (
                   <span
-                    className={`absolute -top-9 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap pointer-events-none ${
+                    style={{ transform: `translateX(-50%) scale(${(1 / scale).toFixed(4)})` }}
+                    className={`absolute -top-8 left-1/2 px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap pointer-events-none ${
                       dockDark
                         ? "bg-neutral-800 text-white ring-1 ring-white/10"
                         : "bg-neutral-900 text-white"
@@ -514,7 +521,7 @@ export function DockPortal() {
                     {item.label}
                   </span>
                 )}
-                <Icon className="size-[44%] stroke-[1.75]" />
+                <Icon className="size-[19px] stroke-[1.75]" />
                 {isActive && (
                   <span className="absolute -bottom-1.5 w-1 h-1 rounded-full bg-[#d9480f]" />
                 )}

@@ -26,36 +26,32 @@ const fmt = (d: Date) =>
   sectionTag="Notes"
   readingProgress
 >
-  <article class="max-w-[1220px] mx-auto px-6 sm:px-10 pt-14 sm:pt-20">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-      <div class="lg:col-span-8 space-y-8 min-w-0">
-        <a
-          href="/notes"
-          class="inline-flex items-center gap-1.5 font-mono text-xs text-[#787872] dark:text-neutral-400 hover:text-[#d9480f] transition"
-        >
-          <span>←</span>
-          <span>返回学习笔记</span>
-        </a>
+  <article class="max-w-[780px] mx-auto px-6 sm:px-8 pt-14 sm:pt-20 space-y-8">
+    <a
+      href="/notes"
+      class="inline-flex items-center gap-1.5 font-mono text-xs text-[#787872] dark:text-neutral-400 hover:text-[#d9480f] transition"
+    >
+      <span>←</span>
+      <span>返回学习笔记</span>
+    </a>
 
-        <header class="space-y-4 pb-8 border-b border-black/[0.08] dark:border-white/[0.08]">
-          <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs text-[#8a8a83] dark:text-neutral-500">
-            <span class="px-2.5 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.08] text-[#161614] dark:text-[#ecece9]">
-              {note.data.group}
-            </span>
-            <span>{fmt(note.data.published)}</span>
-          </div>
-          <h1 class="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
-            {note.data.title}
-          </h1>
-          <ReadingTools client:load />
-        </header>
-
-        <div class="prose max-w-none craft-prose">
-          <Content />
-        </div>
+    <header class="space-y-4 pb-8 border-b border-black/[0.08] dark:border-white/[0.08]">
+      <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs text-[#8a8a83] dark:text-neutral-500">
+        <span class="px-2.5 py-0.5 rounded-full bg-black/[0.045] dark:bg-white/[0.08] text-[#161614] dark:text-[#ecece9]">
+          {note.data.group}
+        </span>
+        <span>{fmt(note.data.published)}</span>
       </div>
+      <h1 class="font-display text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
+        {note.data.title}
+      </h1>
+      <ReadingTools client:load />
+    </header>
 
-      {toc.length > 0 && <TocFollow client:load headings={toc} />}
+    <div class="prose max-w-none craft-prose">
+      <Content />
     </div>
   </article>
+
+  {toc.length > 0 && <TocFollow client:load headings={toc} />}
 </CraftLayout>

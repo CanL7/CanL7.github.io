@@ -310,6 +310,15 @@ export function ReadingTools({ targetSelector = ".craft-prose" }: { targetSelect
         <div
           role="search"
           aria-label="页内查找"
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              jumpTo(activeIdx + 1);
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              jumpTo(activeIdx - 1);
+            }
+          }}
           className="fixed top-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-3.5 py-2 rounded-2xl backdrop-blur-2xl bg-white/94 dark:bg-[#141418]/94 ring-1 ring-black/[0.1] dark:ring-white/[0.14] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.22)] dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.75)] max-w-[calc(100vw-2rem)]"
         >
           <Search className="size-3.5 text-[#d9480f] shrink-0" />
@@ -327,8 +336,8 @@ export function ReadingTools({ targetSelector = ".craft-prose" }: { targetSelect
                 setQuery("");
               }
             }}
-            placeholder="查找关键词..."
-            className="w-36 sm:w-48 bg-transparent text-xs text-[#161614] dark:text-[#ecece9] placeholder:text-[#8a8a83] outline-none"
+            placeholder="查找关键词 (↑↓ 跳转)..."
+            className="w-40 sm:w-52 bg-transparent text-xs text-[#161614] dark:text-[#ecece9] placeholder:text-[#8a8a83] outline-none"
           />
 
           <span className="font-mono text-[11px] tabular-nums text-[#8a8a83] dark:text-neutral-400 min-w-[3.2rem] text-right">
@@ -345,6 +354,7 @@ export function ReadingTools({ targetSelector = ".craft-prose" }: { targetSelect
               disabled={totalHits === 0}
               onClick={() => jumpTo(activeIdx - 1)}
               aria-label="上一处匹配"
+              title="上一处 (↑ / Shift+Enter)"
               className="p-1 rounded-lg text-[#6b6b66] dark:text-neutral-300 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] disabled:opacity-30 cursor-pointer"
             >
               <ChevronUp className="size-3.5" />
@@ -354,6 +364,7 @@ export function ReadingTools({ targetSelector = ".craft-prose" }: { targetSelect
               disabled={totalHits === 0}
               onClick={() => jumpTo(activeIdx + 1)}
               aria-label="下一处匹配"
+              title="下一处 (↓ / Enter)"
               className="p-1 rounded-lg text-[#6b6b66] dark:text-neutral-300 hover:bg-black/[0.06] dark:hover:bg-white/[0.1] disabled:opacity-30 cursor-pointer"
             >
               <ChevronDown className="size-3.5" />

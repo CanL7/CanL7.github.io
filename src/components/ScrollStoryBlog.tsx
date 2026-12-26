@@ -411,11 +411,7 @@ export function ScrollStoryBlog() {
   const railFillRef = useRef<HTMLDivElement | null>(null);
 
   const [activeAct, setActiveAct] = useState(1);
-  const [darkBlog, setDarkBlog] = useState(() =>
-    typeof document !== "undefined"
-      ? document.documentElement.classList.contains("dark")
-      : false
-  );
+  const [darkBlog, setDarkBlog] = useState(false);
   const [tab, setTab] = useState<CraftTab>("all");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [hoveredKeyword, setHoveredKeyword] = useState<number | null>(null);
@@ -430,6 +426,7 @@ export function ScrollStoryBlog() {
   const listRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    setDarkBlog(document.documentElement.classList.contains("dark"));
     const onTheme = (e: Event) => {
       const detail = (e as CustomEvent<{ dark?: boolean }>).detail;
       if (typeof detail?.dark === "boolean") {
