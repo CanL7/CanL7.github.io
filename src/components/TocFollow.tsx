@@ -149,7 +149,7 @@ export function TocFollow({ headings }: { headings: TocHeading[] }) {
         className={`flex flex-col items-end gap-1.5 py-3 px-2.5 rounded-2xl backdrop-blur-md transition-all duration-250 cursor-pointer ${
           expanded
             ? "opacity-0 scale-90 pointer-events-none"
-            : "opacity-100 scale-100 bg-white/70 dark:bg-[#141418]/70 ring-1 ring-black/[0.06] dark:ring-white/[0.08] hover:ring-[#d9480f]/40 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.16)]"
+            : "opacity-100 scale-100 bg-white/70 dark:bg-[#1a1f2e]/72 ring-1 ring-black/[0.06] dark:ring-white/[0.08] hover:ring-[#d9480f]/40 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.16)]"
         }`}
       >
         {railHeadings.map((h) => {

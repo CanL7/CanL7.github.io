@@ -19,8 +19,9 @@ export function BackToTop({ dark = false }: BackToTopProps) {
       const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const p = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+      const isHome = window.location.pathname === "/";
       setProgress(p);
-      setVisible(scrollY > 320);
+      setVisible(!isHome && scrollY > 320);
     };
 
     const onScroll = () => {
@@ -65,7 +66,7 @@ export function BackToTop({ dark = false }: BackToTopProps) {
           : "opacity-0 translate-y-4 scale-75 pointer-events-none"
       }`}
       style={{
-        backgroundColor: dark ? "rgba(20, 20, 24, 0.84)" : "rgba(255, 255, 255, 0.88)",
+        backgroundColor: dark ? "rgba(22, 26, 38, 0.86)" : "rgba(255, 255, 255, 0.88)",
         border: dark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(0, 0, 0, 0.08)",
         boxShadow: dark
           ? "0 12px 30px -8px rgba(0, 0, 0, 0.72)"

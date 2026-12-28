@@ -40,9 +40,25 @@ const fullTitle = title === "CanL" ? "CanL" : `${title} · CanL`;
     <ClientRouter />
     <script is:inline>
       (() => {
+        const getThemePeriod = () => {
+          const now = new Date();
+          const h = now.getHours();
+          const isNight = h >= 21 || h < 9;
+          const d = new Date(now);
+          if (h < 9) d.setDate(d.getDate() - 1);
+          return {
+            isNight,
+            key: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${isNight ? "night" : "day"}`,
+          };
+        };
         const applyTheme = () => {
+          const { isNight, key } = getThemePeriod();
+          const savedPeriod = localStorage.getItem("canl-theme-period");
           const saved = localStorage.getItem("canl-theme");
-          const isDark = saved === "dark";
+          const isDark =
+            savedPeriod === key && (saved === "dark" || saved === "light")
+              ? saved === "dark"
+              : isNight;
           document.documentElement.classList.toggle("dark", isDark);
         };
         applyTheme();
@@ -52,8 +68,8 @@ const fullTitle = title === "CanL" ? "CanL" : `${title} · CanL`;
   </head>
   <body
     class={forceDark
-      ? "min-h-screen flex flex-col bg-[#090a0c] text-[#f2f1ec] antialiased selection:bg-[#d9480f]/30 selection:text-white"
-      : "min-h-screen flex flex-col bg-[#f7f7f5] dark:bg-[#0b0b0c] text-[#161614] dark:text-[#ecece9] transition-colors duration-300 antialiased selection:bg-[#d9480f]/20"}
+      ? "min-h-screen flex flex-col bg-[#12151e] text-[#f2f1ec] antialiased selection:bg-[#d9480f]/30 selection:text-white"
+      : "min-h-screen flex flex-col bg-[#f7f7f5] dark:bg-[#12151e] text-[#161614] dark:text-[#ecece9] transition-colors duration-300 antialiased selection:bg-[#d9480f]/20"}
   >
     {readingProgress && (
       <div
@@ -71,8 +87,8 @@ const fullTitle = title === "CanL" ? "CanL" : `${title} · CanL`;
     <!-- Unified Minimal Architectural Top Header -->
     <header
       class={forceDark
-        ? "sticky top-0 z-30 border-b border-white/[0.08] bg-[#090a0c]/80 backdrop-blur-xl"
-        : "sticky top-0 z-30 border-b border-black/[0.07] dark:border-white/[0.08] bg-[#f7f7f5]/82 dark:bg-[#0b0b0c]/82 backdrop-blur-xl transition-colors duration-300"}
+        ? "sticky top-0 z-30 border-b border-white/[0.08] bg-[#12151e]/82 backdrop-blur-xl"
+        : "sticky top-0 z-30 border-b border-black/[0.07] dark:border-white/[0.08] bg-[#f7f7f5]/82 dark:bg-[#12151e]/82 backdrop-blur-xl transition-colors duration-300"}
     >
       <div class="max-w-[1220px] mx-auto px-6 sm:px-10 h-16 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3 min-w-0">

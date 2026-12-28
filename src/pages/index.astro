@@ -1,7 +1,7 @@
 ---
 import { ClientRouter } from "astro:transitions";
 import "@/styles/global.css";
-import { ScrollStoryBlog } from "@/components/ScrollStoryBlog";
+import { IsometricRoom } from "@/components/IsometricRoom";
 import { DockPortal } from "@/components/DockPortal";
 ---
 
@@ -11,27 +11,45 @@ import { DockPortal } from "@/components/DockPortal";
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CanL</title>
+    <meta name="description" content="Java · AI · Full-Stack Developer — CanL 的个人博客与技术知识库。" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+SC:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Noto+Serif+SC:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <ClientRouter />
     <script is:inline>
       (() => {
+        const getThemePeriod = () => {
+          const now = new Date();
+          const h = now.getHours();
+          const isNight = h >= 21 || h < 9;
+          const d = new Date(now);
+          if (h < 9) d.setDate(d.getDate() - 1);
+          return {
+            isNight,
+            key: `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${isNight ? "night" : "day"}`,
+          };
+        };
         const applyTheme = () => {
+          const { isNight, key } = getThemePeriod();
+          const savedPeriod = localStorage.getItem("canl-theme-period");
           const saved = localStorage.getItem("canl-theme");
-          document.documentElement.classList.toggle("dark", saved === "dark");
+          const isDark =
+            savedPeriod === key && (saved === "dark" || saved === "light")
+              ? saved === "dark"
+              : isNight;
+          document.documentElement.classList.toggle("dark", isDark);
         };
         applyTheme();
         document.addEventListener("astro:after-swap", applyTheme);
       })();
     </script>
   </head>
-  <body class="m-0 bg-[#090a0c] text-[#161614]">
-    <ScrollStoryBlog client:load />
+  <body class="m-0 overflow-hidden bg-[#f5f3ec] dark:bg-[#12151e] text-[#181816] dark:text-[#ece9df] transition-colors duration-500">
+    <IsometricRoom client:only="react" />
     <DockPortal client:only="react" transition:persist="global-dock" />
   </body>
 </html>

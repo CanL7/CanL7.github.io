@@ -87,20 +87,68 @@ export function DockPortal() {
     typeof window !== "undefined" ? window.location.pathname : "/"
   );
   const [dark, setDark] = useState(false);
-  const [visible, setVisible] = useState(() =>
-    typeof window !== "undefined" ? window.location.pathname !== "/" : true
-  );
+  const [visible, setVisible] = useState(true);
+  const [isTouch, setIsTouch] = useState(false);
+  const [dockOpen, setDockOpen] = useState(false);
   const [mouseRelX, setMouseRelX] = useState<number | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [portal, setPortal] = useState<PortalState | null>(null);
 
   const navRef = useRef<HTMLElement | null>(null);
+  const navHoveredRef = useRef(false);
+  const hideTimerRef = useRef<number | null>(null);
   const portalLock = useRef(false);
   const failsafeTimer = useRef<number | null>(null);
 
   const activeId = getActiveDockId(pathname);
-  const isAboutDark = pathname.startsWith("/about");
-  const dockDark = dark || isAboutDark;
+  const dockDark = dark;
+
+  // Desktop macOS-style bottom-edge auto-hide (touch devices stay visible)
+  useEffect(() => {
+    const mq = window.matchMedia("(hover: none), (pointer: coarse)");
+    const syncTouch = () => setIsTouch(mq.matches);
+    syncTouch();
+    mq.addEventListener?.("change", syncTouch);
+
+    const clearHide = () => {
+      if (hideTimerRef.current) {
+        window.clearTimeout(hideTimerRef.current);
+        hideTimerRef.current = null;
+      }
+    };
+
+    const scheduleHide = () => {
+      if (hideTimerRef.current || navHoveredRef.current) return;
+      hideTimerRef.current = window.setTimeout(() => {
+        hideTimerRef.current = null;
+        if (!navHoveredRef.current) setDockOpen(false);
+      }, 280);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (mq.matches) return;
+      const distFromBottom = window.innerHeight - e.clientY;
+      if (distFromBottom <= 62) {
+        clearHide();
+        setDockOpen(true);
+      } else if (distFromBottom > 116 && !navHoveredRef.current) {
+        scheduleHide();
+      }
+    };
+
+    const onDocLeave = () => {
+      if (!mq.matches && !navHoveredRef.current) scheduleHide();
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("mouseleave", onDocLeave);
+    return () => {
+      clearHide();
+      mq.removeEventListener?.("change", syncTouch);
+      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("mouseleave", onDocLeave);
+    };
+  }, []);
 
   // Sync theme, pathname, and scroll visibility across Astro ClientRouter transitions
   useEffect(() => {
@@ -173,11 +221,14 @@ export function DockPortal() {
     const id = item.id as Exclude<DockId, "github">;
 
     // Match destination page's actual canvas color so the handoff is seamless
-    const forceDarkSurface = id === "home" || id === "about";
-    const bg = forceDarkSurface ? "#090a0c" : isDarkNow ? "#0b0b0c" : "#f7f7f5";
-    const fg = forceDarkSurface || isDarkNow ? "#f4f2ec" : "#161614";
+    const bg = id === "home"
+      ? (isDarkNow ? "#0d0f17" : "#f3f1ea")
+      : (isDarkNow ? "#12151e" : "#f7f7f5");
+    const fg = isDarkNow ? "#f4f2ec" : "#161614";
 
     portalLock.current = true;
+    navHoveredRef.current = false;
+    setDockOpen(false);
     setHoveredId(null);
     setMouseRelX(null);
 
@@ -328,10 +379,22 @@ export function DockPortal() {
                   transition: "all 360ms cubic-bezier(0.22, 1, 0.36, 1) 60ms",
                 }}
               >
-                <span className="absolute left-0 top-0 w-4 h-4 border-l border-t border-white/50" />
-                <span className="absolute right-0 top-0 w-4 h-4 border-r border-t border-white/50" />
-                <span className="absolute left-0 bottom-0 w-4 h-4 border-l border-b border-white/50" />
-                <span className="absolute right-0 bottom-0 w-4 h-4 border-r border-b border-white/50" />
+                <span
+                  className="absolute left-0 top-0 w-4 h-4 border-l border-t"
+                  style={{ borderColor: portal.fg === "#f4f2ec" ? "rgba(255,255,255,0.5)" : "rgba(22,22,20,0.38)" }}
+                />
+                <span
+                  className="absolute right-0 top-0 w-4 h-4 border-r border-t"
+                  style={{ borderColor: portal.fg === "#f4f2ec" ? "rgba(255,255,255,0.5)" : "rgba(22,22,20,0.38)" }}
+                />
+                <span
+                  className="absolute left-0 bottom-0 w-4 h-4 border-l border-b"
+                  style={{ borderColor: portal.fg === "#f4f2ec" ? "rgba(255,255,255,0.5)" : "rgba(22,22,20,0.38)" }}
+                />
+                <span
+                  className="absolute right-0 bottom-0 w-4 h-4 border-r border-b"
+                  style={{ borderColor: portal.fg === "#f4f2ec" ? "rgba(255,255,255,0.5)" : "rgba(22,22,20,0.38)" }}
+                />
               </div>
             )}
 
@@ -348,9 +411,10 @@ export function DockPortal() {
 
             {portal.id === "home" && (
               <div
-                className="absolute w-40 h-40 rounded-full border border-white/25 pointer-events-none"
+                className="absolute w-40 h-40 rounded-full border pointer-events-none"
                 style={{
-                  opacity: portal.phase === "holding" ? 0.45 : 0,
+                  borderColor: portal.fg === "#f4f2ec" ? "rgba(255,255,255,0.28)" : "rgba(22,22,20,0.22)",
+                  opacity: portal.phase === "holding" ? 0.55 : 0,
                   transform: portal.phase === "holding" ? "scale(1)" : "scale(1.8)",
                   transition: "all 400ms cubic-bezier(0.22, 1, 0.36, 1)",
                 }}
@@ -401,25 +465,73 @@ export function DockPortal() {
       {/* ================= FLOATING SCROLL PROGRESS BACK-TO-TOP ================= */}
       <BackToTop dark={dockDark} />
 
+      {/* ================= AUTO-HIDE BOTTOM INDICATOR PILL (DESKTOP AT REST) ================= */}
+      {!isTouch && visible && (
+        <div
+          className={`fixed bottom-2.5 left-0 right-0 z-40 flex justify-center pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            dockOpen ? "opacity-0 translate-y-2" : "opacity-100 translate-y-0"
+          }`}
+        >
+          <button
+            type="button"
+            aria-label="展开快捷导航栏"
+            onMouseEnter={() => setDockOpen(true)}
+            onClick={() => setDockOpen(true)}
+            className="pointer-events-auto group px-6 py-2 cursor-pointer outline-none"
+          >
+            <span
+              className="block w-14 h-[4px] rounded-full transition-all duration-300 group-hover:w-20 group-hover:bg-[#d9480f]"
+              style={{
+                backgroundColor: dockDark ? "rgba(255, 255, 255, 0.28)" : "rgba(22, 22, 20, 0.22)",
+              }}
+            />
+          </button>
+        </div>
+      )}
+
       {/* ================= PERSISTENT PRISM-GLASS MAGNIFICATION DOCK ================= */}
       <div
-        className={`fixed bottom-5 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
+        className={`fixed bottom-5 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none transition-all duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          visible && (isTouch || dockOpen)
+            ? "opacity-100 translate-y-0"
+            : "opacity-0 translate-y-[78px]"
         }`}
       >
         <nav
           ref={navRef}
           aria-label="快捷 Dock"
+          onMouseEnter={() => {
+            navHoveredRef.current = true;
+            if (hideTimerRef.current) {
+              window.clearTimeout(hideTimerRef.current);
+              hideTimerRef.current = null;
+            }
+            setDockOpen(true);
+          }}
           onMouseMove={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             setMouseRelX(e.clientX - rect.left);
           }}
           onMouseLeave={() => {
+            navHoveredRef.current = false;
             setMouseRelX(null);
             setHoveredId(null);
+            if (!isTouch) {
+              if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
+              hideTimerRef.current = window.setTimeout(() => {
+                hideTimerRef.current = null;
+                if (!navHoveredRef.current) setDockOpen(false);
+              }, 260);
+            }
+          }}
+          onFocus={() => setDockOpen(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null) && !isTouch) {
+              setDockOpen(false);
+            }
           }}
           style={{
-            backgroundColor: dockDark ? "rgba(20, 20, 24, 0.88)" : "rgba(255, 255, 255, 0.9)",
+            backgroundColor: dockDark ? "rgba(22, 26, 38, 0.88)" : "rgba(255, 255, 255, 0.9)",
             border: dockDark ? "1px solid rgba(255, 255, 255, 0.14)" : "1px solid rgba(0, 0, 0, 0.08)",
             boxShadow: dockDark
               ? "0 18px 44px -10px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255,255,255,0.08)"
@@ -428,7 +540,7 @@ export function DockPortal() {
             gap: `${SLOT_GAP}px`,
           }}
           className={`${
-            visible ? "pointer-events-auto" : "pointer-events-none"
+            visible && (isTouch || dockOpen) ? "pointer-events-auto" : "pointer-events-none"
           } relative inline-flex items-end rounded-2xl backdrop-blur-2xl transition-colors duration-300`}
         >
           {/* DawnUI Prism-Dock Optical Glass Lens (tracks exact GPU jump transform of target slot) */}

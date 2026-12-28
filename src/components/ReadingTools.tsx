@@ -319,7 +319,7 @@ export function ReadingTools({ targetSelector = ".craft-prose" }: { targetSelect
               jumpTo(activeIdx - 1);
             }
           }}
-          className="fixed top-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-3.5 py-2 rounded-2xl backdrop-blur-2xl bg-white/94 dark:bg-[#141418]/94 ring-1 ring-black/[0.1] dark:ring-white/[0.14] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.22)] dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.75)] max-w-[calc(100vw-2rem)]"
+          className="fixed top-20 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 px-3.5 py-2 rounded-2xl backdrop-blur-2xl bg-white/94 dark:bg-[#1a1f2e]/94 ring-1 ring-black/[0.1] dark:ring-white/[0.14] shadow-[0_18px_42px_-12px_rgba(0,0,0,0.22)] dark:shadow-[0_18px_42px_-12px_rgba(0,0,0,0.75)] max-w-[calc(100vw-2rem)]"
         >
           <Search className="size-3.5 text-[#d9480f] shrink-0" />
           <input

@@ -40,7 +40,14 @@ export function DayNightToggle({ onChange, className = "" }: DayNightToggleProps
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle("dark", next);
+    const now = new Date();
+    const h = now.getHours();
+    const isNight = h >= 21 || h < 9;
+    const d = new Date(now);
+    if (h < 9) d.setDate(d.getDate() - 1);
+    const periodKey = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}-${isNight ? "night" : "day"}`;
     localStorage.setItem("canl-theme", next ? "dark" : "light");
+    localStorage.setItem("canl-theme-period", periodKey);
     window.dispatchEvent(new CustomEvent("canl:theme-change", { detail: { dark: next } }));
     onChange?.(next);
   };

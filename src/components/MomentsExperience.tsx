@@ -328,7 +328,7 @@ export function MomentsExperience({ items }: { items: MomentItem[] }) {
             <article key={item.id} className="relative space-y-2.5">
               <span
                 aria-hidden="true"
-                className="absolute -left-[33px] sm:-left-[45px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#d9480f] ring-4 ring-[#f7f7f5] dark:ring-[#0b0b0c]"
+                className="absolute -left-[33px] sm:-left-[45px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#d9480f] ring-4 ring-[#f7f7f5] dark:ring-[#12151e]"
               />
 
               <div className="flex items-center gap-2.5 font-mono text-xs text-[#8a8a83] dark:text-neutral-500">

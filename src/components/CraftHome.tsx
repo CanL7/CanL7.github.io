@@ -248,7 +248,7 @@ export function CraftHome() {
   return (
     <div
       className={`${
-        dark ? "dark bg-[#0b0b0c] text-[#ecece9]" : "bg-[#f7f7f5] text-[#161614]"
+        dark ? "dark bg-[#12151e] text-[#ecece9]" : "bg-[#f7f7f5] text-[#161614]"
       } min-h-screen transition-colors duration-300 pb-28`}
     >
       {/* Subtle vertical Swiss architectural rail lines on wide viewports */}
